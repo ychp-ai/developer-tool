@@ -1,596 +1,550 @@
-import { useState, useMemo, useEffect } from 'react'
-import { Calculator, Trash2, Info, ChevronDown, ChevronUp, Variable, Sparkles, Eye, EyeOff, Save } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { ToolPageHeader } from '@/components/tool/ToolPageHeader'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
-import { getEncoding } from 'js-tiktoken'
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Calculator,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Info,
+  Search,
+  Sparkles,
+  Trash2,
+  Variable,
+} from 'lucide-react';
 
-interface TokenInfo {
-  tokenCount: number
-  charCount: number
-  avgTokensPerChar: number
-}
-
-interface TokenWithRange {
-  token: number
-  text: string
-  startIndex: number
-  endIndex: number
-}
-
-interface Model {
-  id: string
-  name: string
-  provider: string
-  encoding: 'cl100k_base' | 'o200k_base' | 'p50k_base' | 'r50k_base' | 'p50k_edit'
-  description?: string
-}
-
-const MODELS: Model[] = [
-  // OpenAI
-  { id: 'gpt-4o', name: 'GPT-4o', provider: 'OpenAI', encoding: 'o200k_base', description: '最新旗舰模型' },
-  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', provider: 'OpenAI', encoding: 'o200k_base', description: '高性价比' },
-  { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', provider: 'OpenAI', encoding: 'cl100k_base', description: '高性能' },
-  { id: 'gpt-4', name: 'GPT-4', provider: 'OpenAI', encoding: 'cl100k_base', description: '经典版本' },
-  { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'OpenAI', encoding: 'cl100k_base', description: '经济实用' },
-  { id: 'o1', name: 'o1', provider: 'OpenAI', encoding: 'o200k_base', description: '推理模型' },
-  { id: 'o3', name: 'o3', provider: 'OpenAI', encoding: 'o200k_base', description: '最新推理' },
-  // Anthropic
-  { id: 'claude-3-opus', name: 'Claude 3 Opus', provider: 'Anthropic', encoding: 'cl100k_base', description: '最强性能' },
-  { id: 'claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', provider: 'Anthropic', encoding: 'cl100k_base', description: '平衡之选' },
-  { id: 'claude-3-haiku', name: 'Claude 3 Haiku', provider: 'Anthropic', encoding: 'cl100k_base', description: '快速响应' },
-  // Google
-  { id: 'gemini-pro', name: 'Gemini Pro', provider: 'Google', encoding: 'cl100k_base', description: 'Google主力' },
-  { id: 'gemini-ultra', name: 'Gemini Ultra', provider: 'Google', encoding: 'cl100k_base', description: '顶级性能' },
-  // Meta
-  { id: 'llama-3.1', name: 'Llama 3.1', provider: 'Meta', encoding: 'cl100k_base', description: '开源领先' },
-  { id: 'llama-3', name: 'Llama 3', provider: 'Meta', encoding: 'cl100k_base', description: '开源模型' },
-  // 国内模型
-  { id: 'qwen-max', name: '通义千问 Max', provider: '阿里云', encoding: 'cl100k_base', description: '阿里最强' },
-  { id: 'qwen-plus', name: '通义千问 Plus', provider: '阿里云', encoding: 'cl100k_base', description: '平衡性能' },
-  { id: 'qwen-turbo', name: '通义千问 Turbo', provider: '阿里云', encoding: 'cl100k_base', description: '快速经济' },
-  { id: 'ernie-bot', name: '文心一言', provider: '百度', encoding: 'cl100k_base', description: '百度主力' },
-  { id: 'glm-4', name: 'GLM-4', provider: '智谱AI', encoding: 'cl100k_base', description: '智谱旗舰' },
-  { id: 'moonshot-v1', name: 'Kimi', provider: '月之暗面', encoding: 'cl100k_base', description: '长文本专家' },
-  { id: 'deepseek-chat', name: 'DeepSeek Chat', provider: 'DeepSeek', encoding: 'cl100k_base', description: '深度求索' },
-  { id: 'deepseek-coder', name: 'DeepSeek Coder', provider: 'DeepSeek', encoding: 'cl100k_base', description: '代码专家' },
-  { id: 'yi-large', name: 'Yi Large', provider: '零一万物', encoding: 'cl100k_base', description: '李开复团队' },
-  { id: 'doubao-pro', name: '豆包 Pro', provider: '字节跳动', encoding: 'cl100k_base', description: '字节主力' },
-]
-
-const PROVIDERS = Array.from(new Set(MODELS.map(m => m.provider)))
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { ToolPageHeader } from '@/components/tool/ToolPageHeader';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { CopyButton } from '@/components/tool/CopyButton';
+import { cn } from '@/lib/utils';
+import {
+  filterTokenModels,
+  MODEL_CATALOG_UPDATED_AT,
+  TOKEN_MODELS,
+  TOKEN_PROVIDERS,
+} from './lib/token-models';
+import {
+  extractVariables,
+  loadTokenInputCache,
+  replaceVariables,
+  TOKEN_STORAGE_KEY,
+} from './lib/token-input';
+import { useTokenCount } from './lib/use-token-count';
 
 const COLORS = [
-  'bg-blue-200 dark:bg-blue-900/40',
-  'bg-green-200 dark:bg-green-900/40',
-  'bg-yellow-200 dark:bg-yellow-900/40',
-  'bg-pink-200 dark:bg-pink-900/40',
-  'bg-purple-200 dark:bg-purple-900/40',
-  'bg-indigo-200 dark:bg-indigo-900/40',
-  'bg-red-200 dark:bg-red-900/40',
-  'bg-orange-200 dark:bg-orange-900/40',
-  'bg-teal-200 dark:bg-teal-900/40',
-  'bg-cyan-200 dark:bg-cyan-900/40',
-]
-
-const getColor = (index: number) => COLORS[index % COLORS.length]
-
-// 提取变量占位符
-const extractVariables = (text: string): string[] => {
-  const regex = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g
-  const matches = new Set<string>()
-  let match
-  while ((match = regex.exec(text)) !== null) {
-    matches.add(match[1])
-  }
-  return Array.from(matches)
-}
-
-// 替换变量
-const replaceVariables = (text: string, variables: Record<string, string>): string => {
-  let result = text
-  Object.entries(variables).forEach(([key, value]) => {
-    const regex = new RegExp(`\\{${key}\\}`, 'g')
-    result = result.replace(regex, value)
-  })
-  return result
-}
-
-const STORAGE_KEY = 'token-calculator-cache'
-
-const loadCachedData = () => {
-  try {
-    const cached = localStorage.getItem(STORAGE_KEY)
-    if (cached) {
-      const data = JSON.parse(cached)
-      if (data.enableCache) {
-        return {
-          input: data.input || '',
-          variableValues: data.variableValues || {},
-          enableCache: true
-        }
-      }
-    }
-  } catch {
-    // 忽略解析错误
-  }
-  return {
-    input: '',
-    variableValues: {},
-    enableCache: false
-  }
-}
+  'bg-sky-100 dark:bg-sky-900/50',
+  'bg-emerald-100 dark:bg-emerald-900/50',
+  'bg-amber-100 dark:bg-amber-900/50',
+  'bg-violet-100 dark:bg-violet-900/50',
+  'bg-rose-100 dark:bg-rose-900/50',
+];
+const COLLAPSED_MODEL_COUNT = 6;
+const TEXT_PREVIEW_LIMIT = 3000;
 
 export function TokenCalculator() {
-  const cachedData = loadCachedData()
-  const [input, setInput] = useState(cachedData.input)
-  const [selectedModelId, setSelectedModelId] = useState<string>('gpt-4o')
-  const [selectedProvider, setSelectedProvider] = useState<string>('全部')
-  const [showAllModels, setShowAllModels] = useState(false)
-  const [variableValues, setVariableValues] = useState<Record<string, string>>(cachedData.variableValues)
-  const [showVisualization, setShowVisualization] = useState(true)
-  const [enableCache, setEnableCache] = useState(cachedData.enableCache)
+  const [cachedData] = useState(loadTokenInputCache);
+  const [input, setInput] = useState(cachedData.input);
+  const [selectedModelId, setSelectedModelId] = useState(
+    cachedData.selectedModelId,
+  );
+  const [selectedProvider, setSelectedProvider] = useState('全部');
+  const [modelQuery, setModelQuery] = useState('');
+  const [showAllModels, setShowAllModels] = useState(false);
+  const [variableValues, setVariableValues] = useState<Record<string, string>>(
+    cachedData.variableValues,
+  );
+  const [showVisualization, setShowVisualization] = useState(true);
+  const [enableCache, setEnableCache] = useState(cachedData.enableCache);
+  const [cacheError, setCacheError] = useState<string | null>(null);
 
-  const selectedModel = MODELS.find(m => m.id === selectedModelId) || MODELS[0]
+  const selectedModel =
+    TOKEN_MODELS.find((model) => model.id === selectedModelId) ??
+    TOKEN_MODELS[0];
+  const variables = useMemo(() => extractVariables(input), [input]);
+  const finalText = useMemo(
+    () => replaceVariables(input, variableValues),
+    [input, variableValues],
+  );
+  const filteredModels = useMemo(
+    () => filterTokenModels(selectedProvider, modelQuery),
+    [selectedProvider, modelQuery],
+  );
+  const hasModelFilter =
+    selectedProvider !== '全部' || modelQuery.trim().length > 0;
+  const displayedModels =
+    showAllModels || hasModelFilter
+      ? filteredModels
+      : filteredModels.slice(0, COLLAPSED_MODEL_COUNT);
+  const { result, error, isCalculating, retry } = useTokenCount(
+    finalText,
+    selectedModel.encoding,
+    showVisualization,
+  );
+  const isEstimate = selectedModel.accuracy === 'estimate';
 
-  // 保存到 localStorage
   useEffect(() => {
-    if (enableCache) {
+    if (!enableCache) return;
+    const timeout = window.setTimeout(() => {
       try {
-        const data = {
-          input,
-          variableValues,
-          enableCache: true,
-          timestamp: Date.now()
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+        localStorage.setItem(
+          TOKEN_STORAGE_KEY,
+          JSON.stringify({
+            input,
+            variableValues,
+            selectedModelId,
+            enableCache: true,
+          }),
+        );
+        setCacheError(null);
       } catch {
-        // 忽略存储错误
+        setCacheError('浏览器无法保存输入，当前内容仍可继续计算。');
       }
-    }
-  }, [input, variableValues, enableCache])
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [input, variableValues, selectedModelId, enableCache]);
 
-  // 切换缓存时清理
   const handleToggleCache = (enabled: boolean) => {
-    setEnableCache(enabled)
+    setEnableCache(enabled);
+    setCacheError(null);
     if (!enabled) {
       try {
-        localStorage.removeItem(STORAGE_KEY)
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
       } catch {
-        // 忽略清理错误
+        setCacheError(
+          '无法清除已保存的输入，请在浏览器设置中清除此站点的数据。',
+        );
       }
     }
-  }
+  };
 
-  // 提取变量
-  const variables = useMemo(() => extractVariables(input), [input])
+  const handleClearInput = () => {
+    setInput('');
+    setVariableValues({});
+  };
 
-  // 过滤模型
-  const filteredModels = useMemo(() => {
-    if (selectedProvider === '全部') return MODELS
-    return MODELS.filter(m => m.provider === selectedProvider)
-  }, [selectedProvider])
-
-  const displayedModels = showAllModels ? filteredModels : filteredModels.slice(0, 3)
-
-  // 计算最终文本（替换变量后）
-  const finalText = useMemo(() => {
-    return replaceVariables(input, variableValues)
-  }, [input, variableValues])
-
-  // 计算 Token 和位置信息
-  const tokenInfo: TokenInfo & { tokens: TokenWithRange[] } = useMemo(() => {
-    if (!finalText.trim()) {
-      return { tokenCount: 0, charCount: 0, avgTokensPerChar: 0, tokens: [] }
-    }
-
-    try {
-      const encoding = getEncoding(selectedModel.encoding)
-      const tokens = encoding.encode(finalText)
-      const charCount = finalText.length
-      const avgTokensPerChar = tokens.length / charCount
-
-      // 计算每个 token 的文本范围
-      const tokensWithRange: TokenWithRange[] = []
-      let currentIndex = 0
-
-      for (let i = 0; i < tokens.length; i++) {
-        const token = tokens[i]
-        // 解码 token 获取文本
-        const decoded = encoding.decode([token])
-        const tokenText = decoded
-
-        // 在原文本中查找该 token 的位置
-        const startIndex = finalText.indexOf(tokenText, currentIndex)
-        const endIndex = startIndex + tokenText.length
-
-        tokensWithRange.push({
-          token,
-          text: tokenText,
-          startIndex,
-          endIndex,
-        })
-
-        currentIndex = endIndex
-      }
-
-      return {
-        tokenCount: tokens.length,
-        charCount,
-        avgTokensPerChar: Math.round(avgTokensPerChar * 100) / 100,
-        tokens: tokensWithRange,
-      }
-    } catch {
-      return { tokenCount: 0, charCount: finalText.length, avgTokensPerChar: 0, tokens: [] }
-    }
-  }, [finalText, selectedModel])
-
-  const clearInput = () => {
-    setInput('')
-    setVariableValues({})
-  }
-
-  const updateVariable = (key: string, value: string) => {
-    setVariableValues(prev => ({ ...prev, [key]: value }))
-  }
-
-  const fillDemoData = () => {
-    const demoText = `你是一个专业的 {role}，请帮我分析以下 {topic} 相关的内容。
-
-用户背景：
-- 姓名：{name}
-- 经验水平：{level}
-- 目标：{goal}
-
-请提供详细的分析和建议，包括：
-1. {topic} 的基本概念
-2. 适合 {level} 水平的学习路径
-3. 实现 {goal} 的具体步骤
-4. 常见问题和解决方案
-
-期待你的专业回复！`
-
-    const demoVariables = {
-      role: 'AI 技术顾问',
-      topic: '大语言模型应用开发',
+  const handleFillDemo = () => {
+    setInput(
+      '你是一位 {角色}，请为 {name} 制定一份关于 {topic} 的学习计划。\n\n要求：\n1. 适合 {level} 水平\n2. 给出可操作的步骤和示例\n3. 用中文回答，保留必要的 English 术语 🚀',
+    );
+    setVariableValues({
+      角色: 'AI 技术顾问',
       name: '张三',
+      topic: '大语言模型应用开发',
       level: '中级',
-      goal: '构建智能客服系统'
-    }
-
-    setInput(demoText)
-    setVariableValues(demoVariables)
-  }
+    });
+  };
 
   return (
     <div className="space-y-6">
       <ToolPageHeader
         icon={<Calculator className="h-8 w-8" />}
         title="Token 计算器"
-        description="计算文本的 Token 数量，支持变量填充和 20+ 种主流大语言模型"
+        description={`本地计算文本 Token，支持变量填充与 ${TOKEN_PROVIDERS.length} 家厂商的 ${TOKEN_MODELS.length} 个模型`}
       />
-
-      {/* 模型选择 */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Info className="h-5 w-5 text-sky-500" />
-            选择模型
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
+            <span>选择模型</span>
+            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+              模型目录核对于 {MODEL_CATALOG_UPDATED_AT}
+            </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* 厂商筛选 */}
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setSelectedProvider('全部')}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${
-                selectedProvider === '全部'
-                  ? 'bg-sky-500 text-white shadow-md'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
-              }`}
-            >
-              全部
-            </button>
-            {PROVIDERS.map((provider) => (
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label="搜索模型"
+              placeholder="搜索模型名称、厂商或模型 ID，例如 Claude、通义千问…"
+              value={modelQuery}
+              onChange={(event) => setModelQuery(event.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="按厂商筛选"
+          >
+            {['全部', ...TOKEN_PROVIDERS].map((provider) => (
               <button
                 key={provider}
+                type="button"
+                aria-pressed={selectedProvider === provider}
                 onClick={() => setSelectedProvider(provider)}
-                className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 ${
+                className={cn(
+                  'rounded-full px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
                   selectedProvider === provider
-                    ? 'bg-sky-500 text-white shadow-md'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
-                }`}
+                    ? 'bg-sky-600 text-white dark:bg-sky-500'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
+                )}
               >
                 {provider}
               </button>
             ))}
           </div>
-
-          {/* 模型列表 */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div
+            id="token-model-list"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            role="group"
+            aria-label="模型列表"
+          >
             {displayedModels.map((model) => (
               <button
                 key={model.id}
+                type="button"
+                aria-pressed={selectedModelId === model.id}
                 onClick={() => setSelectedModelId(model.id)}
-                className={`relative px-4 py-3 rounded-xl text-left transition-all duration-200 border-2 ${
+                className={cn(
+                  'min-w-0 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500',
                   selectedModelId === model.id
-                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30 shadow-md'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-sky-300 dark:hover:border-sky-700'
-                }`}
+                    ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30'
+                    : 'border-slate-200 bg-white hover:border-sky-300 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-sky-700',
+                )}
               >
-                <div className="flex items-start justify-between">
-                  <div className="font-semibold text-slate-800 dark:text-slate-200">
-                    {model.name}
-                  </div>
+                <span className="flex items-start justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">
+                  <span className="break-words">{model.name}</span>
                   {selectedModelId === model.id && (
-                    <div className="w-2 h-2 rounded-full bg-sky-500 mt-1.5" />
+                    <Check
+                      className="mt-0.5 h-4 w-4 shrink-0 text-sky-600 dark:text-sky-400"
+                      aria-hidden="true"
+                    />
                   )}
-                </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                </span>
+                <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
                   {model.description}
-                </div>
-                <div className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                  {model.provider}
-                </div>
+                </span>
+                <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <span>{model.provider}</span>
+                  <span
+                    className={
+                      model.accuracy === 'exact'
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-amber-700 dark:text-amber-400'
+                    }
+                  >
+                    {model.accuracy === 'exact' ? '本地分词' : '参考估算'}
+                  </span>
+                </span>
               </button>
             ))}
           </div>
-
-          {/* 展开/收起按钮 */}
-          {filteredModels.length > 3 && (
-            <button
-              onClick={() => setShowAllModels(!showAllModels)}
-              className="w-full py-2 flex items-center justify-center gap-2 text-sm text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 transition-colors"
+          {filteredModels.length === 0 && (
+            <p
+              className="py-4 text-center text-sm text-slate-500 dark:text-slate-400"
+              role="status"
+            >
+              没有匹配的模型，请调整关键词或厂商筛选。
+            </p>
+          )}
+          {!hasModelFilter && filteredModels.length > COLLAPSED_MODEL_COUNT && (
+            <Button
+              variant="ghost"
+              className="w-full"
+              onClick={() => setShowAllModels((value) => !value)}
+              aria-expanded={showAllModels}
+              aria-controls="token-model-list"
             >
               {showAllModels ? (
-                <>
-                  <ChevronUp className="h-4 w-4" />
-                  收起
-                </>
+                <ChevronUp className="mr-2 h-4 w-4" />
               ) : (
-                <>
-                  <ChevronDown className="h-4 w-4" />
-                  展开更多 ({filteredModels.length - 3} 个)
-                </>
+                <ChevronDown className="mr-2 h-4 w-4" />
               )}
-            </button>
+              {showAllModels
+                ? '收起模型'
+                : `查看全部 ${filteredModels.length} 个模型`}
+            </Button>
           )}
-        </CardContent>
-      </Card>
-
-      {/* 计算结果 */}
-      <Card className="bg-gradient-to-br from-sky-50 to-blue-50 dark:from-sky-950/30 dark:to-blue-950/30 border-sky-200 dark:border-sky-800">
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Calculator className="h-5 w-5 text-sky-500" />
-              计算结果
-            </div>
-            <div className="flex items-center gap-2">
-              {showVisualization ? (
-                <Eye className="h-4 w-4 text-slate-500" />
-              ) : (
-                <EyeOff className="h-4 w-4 text-slate-500" />
-              )}
-              <span className="text-sm text-slate-600 dark:text-slate-400">Token 可视化</span>
-              <Switch
-                checked={showVisualization}
-                onCheckedChange={setShowVisualization}
-              />
-            </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 text-center shadow-sm">
-              <div className="text-4xl font-bold text-sky-600 dark:text-sky-400">
-                {tokenInfo.tokenCount.toLocaleString()}
-              </div>
-              <div className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-                Token 数量
-              </div>
-            </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 text-center shadow-sm">
-              <div className="text-4xl font-bold text-blue-600 dark:text-blue-400">
-                {tokenInfo.charCount.toLocaleString()}
-              </div>
-              <div className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-                字符数量
-              </div>
-            </div>
-            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 text-center shadow-sm">
-              <div className="text-4xl font-bold text-indigo-600 dark:text-indigo-400">
-                {tokenInfo.avgTokensPerChar || '-'}
-              </div>
-              <div className="text-sm text-slate-500 dark:text-slate-400 mt-2">
-                Token/字符比
-              </div>
-            </div>
-          </div>
-
-          {/* Token 可视化 */}
-          {showVisualization && tokenInfo.tokens.length > 0 && (
-            <div className="mt-4">
-              <div className="text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">
-                Token 可视化预览
-              </div>
-              <div className="bg-white dark:bg-slate-900 rounded-lg p-4 shadow-sm">
-                <div className="flex flex-wrap gap-1 font-mono text-sm">
-                  {tokenInfo.tokens.map((tokenData, index) => (
-                    <div
-                      key={index}
-                      className={`${getColor(index)} rounded px-2 py-1 transition-all hover:opacity-80`}
-                      title={`Token #${index + 1}: ${tokenData.text}`}
-                    >
-                      <span className="text-xs text-slate-500 dark:text-slate-400 mr-1">
-                        #{index + 1}
-                      </span>
-                      <span className="text-slate-700 dark:text-slate-300">
-                        {tokenData.text}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-                  共 {tokenInfo.tokens.length} 个 Token，每个颜色代表一个 Token
-                </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* 输入区域 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
-            <span className="flex items-center gap-2">
-              <Variable className="h-5 w-5 text-sky-500" />
-              输入文本
-              {/* 说明图标 */}
-              <div className="group relative inline-block">
-                <button
-                  className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 hover:bg-sky-500 hover:text-white text-slate-500 dark:text-slate-400 transition-all duration-200 flex items-center justify-center"
-                  aria-label="查看说明"
-                >
-                  <Info className="h-4 w-4" />
-                </button>
-                <div className="absolute top-full -left-12 sm:left-0 mt-2 w-64 sm:w-80 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10">
-                  <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 p-4">
-                    <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3 flex items-center gap-2">
-                      <Info className="h-4 w-4 text-sky-500" />
-                      使用说明
-                    </div>
-                    <div className="text-sm text-slate-600 dark:text-slate-400 space-y-2.5">
-                      <p className="whitespace-normal">• <strong>变量填充</strong>：使用 {'{变量名}'} 作为占位符</p>
-                      <p className="whitespace-normal">• 1 Token ≈ 4 个英文字符或 0.75 个汉字</p>
-                      <p className="whitespace-normal">• 不同模型使用不同分词器，结果略有差异</p>
-                      <p className="whitespace-normal">• 使用 js-tiktoken 库，与 OpenAI API 基本一致</p>
-                      <p className="whitespace-normal">• 非 OpenAI 模型使用相近编码估算</p>
-                      <p className="whitespace-normal">• 开启可视化可查看每个 Token 的边界</p>
-                    </div>
-                    <div className="absolute top-0 left-4 -translate-y-1/2 rotate-45 w-2.5 h-2.5 bg-white dark:bg-slate-800 border-t border-l border-slate-200 dark:border-slate-700"></div>
-                  </div>
-                </div>
-              </div>
-            </span>
-            <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-              <span className="text-sm px-3 py-1 rounded-full bg-sky-100 dark:bg-sky-900 text-sky-700 dark:text-sky-300">
-                {selectedModel.name}
+          <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>
+                当前模型：<strong>{selectedModel.name}</strong> ·{' '}
+                {isEstimate ? '参考估算' : '本地分词'}
               </span>
-              <div className="flex items-center gap-2">
-                <Save className="h-4 w-4 text-slate-500" />
-                <span className="text-sm text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                  记住输入
-                </span>
-                <Switch
-                  checked={enableCache}
-                  onCheckedChange={handleToggleCache}
-                />
-              </div>
-                  <Button
-                variant="outline"
-                size="sm"
-                onClick={fillDemoData}
+              <a
+                href={selectedModel.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sky-700 underline-offset-4 hover:underline dark:text-sky-400"
               >
-                <Sparkles className="h-4 w-4 mr-1" />
-                示例
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={clearInput}
-                disabled={!input}
-              >
-                <Trash2 className="h-4 w-4 mr-1" />
-                清空
-              </Button>
+                厂商模型文档{' '}
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
             </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Textarea
-            placeholder="在此输入要计算 Token 的文本，支持使用 {变量名} 作为占位符...&#10;&#10;例如：&#10;你好，我叫 {name}，今年 {age} 岁。&#10;&#10;系统会自动识别变量并生成输入框。"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            className="min-h-[150px] font-mono text-sm resize-y"
-          />
-
-          {/* 变量输入区域 */}
-          {variables.length > 0 && (
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-                <Variable className="h-4 w-4 text-sky-500" />
-                变量填充 ({variables.length} 个)
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {variables.map((varName) => (
-                  <div key={varName} className="flex items-center gap-2">
-                    <span className="text-sm font-mono text-sky-600 dark:text-sky-400 min-w-[80px]">
-                      {'{'}{varName}{'}'}
-                    </span>
+            <p className="mt-2 text-xs leading-5">
+              {isEstimate
+                ? `尚未接入此模型的官方分词器，使用 ${selectedModel.encoding} 作为统一参考；估算可能与实际用量有较大差异。使用相同参考分词器的模型结果相同。`
+                : `使用 ${selectedModel.encoding} 分词器统计纯文本。`}{' '}
+              仅计算下方文本，不含消息格式、工具定义、图片或推理
+              Token；实际用量以厂商返回为准。
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center justify-between gap-3">
+              <label htmlFor="token-input" className="flex items-center gap-2">
+                <Variable className="h-5 w-5 text-sky-500" />
+                输入文本
+              </label>
+              <span className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={handleFillDemo}>
+                  <Sparkles className="mr-1 h-4 w-4" />
+                  示例
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleClearInput}
+                  disabled={!input}
+                >
+                  <Trash2 className="mr-1 h-4 w-4" />
+                  清空
+                </Button>
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Textarea
+              id="token-input"
+              aria-describedby="token-input-help"
+              placeholder={
+                '粘贴或输入文本，自动计算 Token。\n\n也可以使用变量，例如：\n你是 {角色}，请向 {name} 介绍大语言模型。'
+              }
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              className="min-h-[260px] resize-y font-mono text-sm"
+            />
+            <p
+              id="token-input-help"
+              className="text-xs leading-5 text-slate-500 dark:text-slate-400"
+            >
+              文本仅在浏览器内处理。支持 {'{变量名}'}
+              ；未填写的变量保留原样，空格与换行参与计数。
+            </p>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="token-remember"
+                checked={enableCache}
+                onCheckedChange={handleToggleCache}
+              />
+              <label
+                htmlFor="token-remember"
+                className="text-sm text-slate-600 dark:text-slate-300"
+              >
+                记住输入和模型（保存在此浏览器）
+              </label>
+            </div>
+            {cacheError && (
+              <p
+                role="alert"
+                className="text-sm text-amber-700 dark:text-amber-400"
+              >
+                {cacheError}
+              </p>
+            )}
+            {variables.length > 0 && (
+              <div className="space-y-3 rounded-lg bg-slate-50 p-4 dark:bg-slate-800/50">
+                <h2 className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  变量填充 · {variables.length} 个
+                </h2>
+                {variables.map((name) => (
+                  <div key={name} className="space-y-1.5">
+                    <label
+                      htmlFor={`token-variable-${name}`}
+                      className="block break-all font-mono text-xs text-sky-700 dark:text-sky-400"
+                    >
+                      {'{'}
+                      {name}
+                      {'}'}
+                    </label>
                     <Input
-                      placeholder={`输入 ${varName} 的值...`}
-                      value={variableValues[varName] || ''}
-                      onChange={(e) => updateVariable(varName, e.target.value)}
-                      className="flex-1"
+                      id={`token-variable-${name}`}
+                      placeholder={`输入 ${name} 的值`}
+                      value={
+                        Object.hasOwn(variableValues, name)
+                          ? variableValues[name]
+                          : ''
+                      }
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setVariableValues((previous) => {
+                          const next = { ...previous };
+                          if (value === '') delete next[name];
+                          else
+                            Object.defineProperty(next, name, {
+                              value,
+                              enumerable: true,
+                              configurable: true,
+                              writable: true,
+                            });
+                          return next;
+                        });
+                      }}
                     />
                   </div>
                 ))}
               </div>
+            )}
+            {finalText !== input && (
+              <details className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-200">
+                  查看填充后的文本
+                </summary>
+                <div className="mt-3 flex justify-end">
+                  <CopyButton text={finalText} />
+                </div>
+                <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-slate-600 dark:text-slate-300">
+                  {finalText.slice(0, TEXT_PREVIEW_LIMIT)}
+                </pre>
+                {finalText.length > TEXT_PREVIEW_LIMIT && (
+                  <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    预览已截取，复制与计数仍使用完整文本。
+                  </p>
+                )}
+              </details>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="min-w-0 border-sky-200 bg-sky-50/50 dark:border-sky-900 dark:bg-sky-950/20">
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center justify-between gap-3">
+              <span>计算结果</span>
+              <span className="text-sm font-normal text-sky-700 dark:text-sky-300">
+                {isEstimate ? '参考估算' : '纯文本分词'}
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div
+              role="status"
+              aria-live="polite"
+              className="text-sm text-slate-600 dark:text-slate-400"
+            >
+              {isCalculating
+                ? '正在计算，首次加载分词器可能需要几秒…'
+                : error
+                  ? '暂时无法计算'
+                  : finalText.length === 0
+                    ? '输入文本后自动计算'
+                    : '计算完成'}
             </div>
-          )}
-
-          {/* 最终文本预览 */}
-          {finalText !== input && finalText && (
-            <div className="bg-green-50 dark:bg-green-950/30 rounded-lg p-4">
-              <div className="text-sm font-medium text-green-700 dark:text-green-400 mb-2">
-                填充后的文本预览
+            {error && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-2 text-sm text-red-700 dark:text-red-400"
+              >
+                {error}
+                <Button variant="outline" size="sm" onClick={retry}>
+                  重试
+                </Button>
               </div>
-              <div className="text-sm text-slate-700 dark:text-slate-300 font-mono whitespace-pre-wrap break-all">
-                {finalText}
+            )}
+            <dl className="grid grid-cols-3 gap-2" aria-busy={isCalculating}>
+              <div className="rounded-xl bg-white p-3 text-center dark:bg-slate-900">
+                <dt className="text-xs text-slate-500 dark:text-slate-400">
+                  {isEstimate ? '估算 Token' : 'Token 数量'}
+                </dt>
+                <dd
+                  className="mt-2 break-all text-2xl font-bold tabular-nums text-sky-700 dark:text-sky-400"
+                  data-testid="token-count"
+                >
+                  {result
+                    ? `${isEstimate && result.tokenCount > 0 ? '≈ ' : ''}${result.tokenCount.toLocaleString()}`
+                    : '—'}
+                </dd>
               </div>
+              <div className="rounded-xl bg-white p-3 text-center dark:bg-slate-900">
+                <dt className="text-xs text-slate-500 dark:text-slate-400">
+                  字符数
+                </dt>
+                <dd
+                  className="mt-2 break-all text-2xl font-bold tabular-nums text-blue-700 dark:text-blue-400"
+                  data-testid="character-count"
+                >
+                  {result?.charCount.toLocaleString() ?? '—'}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-white p-3 text-center dark:bg-slate-900">
+                <dt className="text-xs text-slate-500 dark:text-slate-400">
+                  Token / 字符
+                </dt>
+                <dd className="mt-2 text-2xl font-bold tabular-nums text-indigo-700 dark:text-indigo-400">
+                  {result?.charCount ? result.tokensPerChar.toFixed(2) : '—'}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              字符数按 Unicode 码点统计，包含空白；组合 Emoji 可能包含多个码点。
+            </p>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="token-visualization"
+                checked={showVisualization}
+                onCheckedChange={setShowVisualization}
+              />
+              <label
+                htmlFor="token-visualization"
+                className="text-sm text-slate-700 dark:text-slate-200"
+              >
+                Token 可视化
+              </label>
             </div>
-          )}
-
-          <div className="flex justify-between text-sm text-slate-500 dark:text-slate-400">
-            <span>字符数: {tokenInfo.charCount.toLocaleString()}</span>
-            <span>平均 Token/字符: {tokenInfo.avgTokensPerChar || '-'}</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 说明悬浮窗 */}
-      <div className="fixed bottom-6 right-6 z-50">
-        <div className="group relative">
-          <button
-            className="w-12 h-12 rounded-full bg-sky-500 hover:bg-sky-600 text-white shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center"
-            aria-label="查看说明"
-          >
-            <Info className="h-6 w-6" />
-          </button>
-          <div className="absolute bottom-full right-0 mb-3 w-80 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-            <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-4">
-              <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3 flex items-center gap-2">
-                <Info className="h-4 w-4 text-sky-500" />
-                使用说明
+            {showVisualization && result && result.preview.length > 0 && (
+              <div className="space-y-3">
+                <div
+                  className="max-h-80 overflow-y-auto rounded-lg bg-white p-3 font-mono text-sm dark:bg-slate-900"
+                  data-testid="token-preview"
+                >
+                  <div className="flex flex-wrap gap-1">
+                    {result.preview.map((group, index) => (
+                      <span
+                        key={group.start}
+                        className={cn(
+                          'max-w-full whitespace-pre-wrap break-all rounded px-1.5 py-1 text-slate-800 dark:text-slate-200',
+                          COLORS[index % COLORS.length],
+                        )}
+                        title={`Token ${group.start + 1}${group.end > group.start + 1 ? `–${group.end}` : ''} · ID: ${group.ids.join(', ')}`}
+                      >
+                        {group.text
+                          .replace(/ /g, '·')
+                          .replace(/\n/g, '↵\n')
+                          .replace(/\t/g, '⇥')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  显示前 {result.previewTokenCount.toLocaleString()} /{' '}
+                  {result.tokenCount.toLocaleString()} 个 Token，最多预览 200
+                  个，计数包含全文。为完整显示字符，跨 Token
+                  的字节片段会合并着色。· 表示空格，↵ 表示换行，⇥ 表示制表符。
+                  {isEstimate && ' 此处展示参考分词器的拆分方式。'}
+                </p>
               </div>
-              <div className="text-sm text-slate-600 dark:text-slate-400 space-y-2">
-                <p>• <strong>变量填充</strong>：使用 {'{变量名}'} 作为占位符，系统自动生成输入框。</p>
-                <p>• Token 是大语言模型处理文本的基本单位，1 Token ≈ 4 英文字符或 0.75 个汉字。</p>
-                <p>• 不同模型使用不同分词器，Token 数量可能略有差异。</p>
-                <p>• 使用 js-tiktoken 库计算，结果与 OpenAI API 基本一致。</p>
-                <p>• 非 OpenAI 模型使用相近编码估算，结果仅供参考。</p>
-                <p>• 开启可视化可查看每个 Token 的边界和内容。</p>
-              </div>
-              <div className="absolute bottom-0 right-6 translate-y-1/2 rotate-45 w-3 h-3 bg-white dark:bg-slate-800 border-r border-b border-slate-200 dark:border-slate-700"></div>
-            </div>
-          </div>
-        </div>
+            )}
+            <details className="border-t border-sky-100 pt-3 text-sm text-slate-600 dark:border-sky-900 dark:text-slate-400">
+              <summary className="cursor-pointer">
+                <Info className="mr-1 inline h-4 w-4" />
+                如何理解结果
+              </summary>
+              <p className="mt-2 leading-6">
+                Token
+                是模型处理文本的单位。语言、标点和分词器都会影响结果，不能用固定的字数比例准确换算。模型目录是人工核对的快照；历史和参考模型不代表当前
+                API 一定可用。
+              </p>
+            </details>
+          </CardContent>
+        </Card>
       </div>
     </div>
-  )
+  );
 }
