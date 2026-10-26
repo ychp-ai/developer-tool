@@ -61,6 +61,7 @@ GPT-5 计划于 2026-12-11 停用，GPT-4.1、GPT-4o、GPT-4o Mini 计划于 202
 - 保留官方报价的 USD / CNY 币种，跨币种时才换算。汇率可编辑，默认 7.2 仅为示例。
 - 按费用日期应用已公布的 Gemini 调价；其他价格使用核对日快照，不自动联网更新。
 - 支持厂商筛选、模型搜索、成本排序和自定义合同报价；缺少报价、超出已核实档位及非法输入均不参与最低成本比较。
+- 显示币种、厂商筛选和自定义报价币种使用统一下拉组件，支持键盘选择、长列表滚动、深色模式和移动端显示。
 - 估算不含缓存读写、批处理、工具调用、多模态、税费、额度和合同折扣。输入的输出量应包含计费推理 Token；价格档位不代表模型支持的上下文上限。
 
 ## 数据处理与存储
@@ -99,7 +100,7 @@ src/
 │   ├── navigation/         # 搜索、菜单、收藏与最近使用
 │   └── theme/              # 主题契约
 ├── components/
-│   ├── ui/                 # Button、Card 等基础组件
+│   ├── ui/                 # Button、Card、Select 等基础组件
 │   ├── shared/             # CalendarCard、JsonTree 等共享组件
 │   └── tool/               # CopyButton、ToolPageHeader 等工具组件
 ├── contexts/               # Context Provider
@@ -123,6 +124,7 @@ tests/                      # Node 内置测试框架用例
 - 注册表的 `load` 必须动态导入工具，避免首页提前加载工具业务或重型依赖。
 - 工具业务放在 `tools/<分类>/`，复杂纯计算放入同分类的 `lib/`。
 - `components/`、`hooks/`、`lib/` 不反向依赖 `app/`；主题 Hook 从 `hooks/useTheme` 导入。
+- 单选下拉复用 [Select](src/components/ui/select.tsx)，统一触发器、选中状态、焦点样式与弹层边界；接入示例见 [AGENTS.md](AGENTS.md#select---单选下拉)。
 - 本地存储必须校验格式并处理读写失败，沿用已有键和兼容回退。
 
 技术栈为 React 19、TypeScript 5.9、React Router 7、Tailwind CSS 3、Radix UI 和 Lucide。构建使用 Vite 的 Rolldown 版本，PWA 使用 `vite-plugin-pwa` / Workbox。具体依赖以 [package.json](package.json) 和锁文件为准。

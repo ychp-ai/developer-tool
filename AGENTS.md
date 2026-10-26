@@ -116,6 +116,7 @@ tests/                      # node:test 测试
 ## AI 价格计算器维护
 
 - `AIPriceCalculator.tsx` 负责用量、筛选、对比与自定义报价；`lib/ai-pricing.ts` 保存原币种价格、区域、来源、输入档位及已公布调价日期；`lib/ai-cost.ts` 提供纯计算与校验。
+- 显示币种、厂商筛选和自定义报价币种统一使用 [共享 Select](src/components/ui/select.tsx)，通过 `value` / `onValueChange` 绑定状态；保留关联标签或 `aria-label`，厂商选项使用分组标题及可滚动列表。
 - 每个共享模型必须且只能具有官方报价或明确的手动报价原因；运行 `tests/ai-price-calculator.test.mjs` 验证完整覆盖。当前 34 个官方报价、3 个手动报价。
 - 价格单位统一为每百万 Token，保留 USD / CNY 原币种，仅跨币种换算；默认汇率是示例，不能宣称实时。
 - 长上下文阈值按单次输入计算，不能用累计调用量触发；选中档位对整次请求生效。核对阈值是否包含边界、区域、缓存、峰谷和 Batch 模式，避免混用报价。
@@ -958,6 +959,48 @@ import { Button } from '@/components/ui/button'
 <Button variant="ghost">幽灵按钮</Button>
 ```
 
+#### Select - 单选下拉
+
+复用 [src/components/ui/select.tsx](src/components/ui/select.tsx) 的 Radix Select 封装。触发器、选项高亮和选中标记使用主题色，支持深色模式；弹层通过 Portal 渲染，按视口空间定位并限制高度，长列表可滚动。
+
+```tsx
+import { useId, useState } from 'react';
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+export function CurrencySelector() {
+  const currencyId = useId();
+  const [currency, setCurrency] = useState('USD');
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor={currencyId}>显示币种</label>
+      <Select value={currency} onValueChange={setCurrency}>
+        <SelectTrigger id={currencyId}>
+          <SelectValue placeholder="选择币种" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="USD">USD 美元</SelectItem>
+          <SelectItem value="CNY">CNY 人民币</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+```
+
+- `SelectItem` 的 `value` 必须唯一且非空；“全部”使用明确值，例如 `all`，不要用空字符串作为选项值。
+- 优先用 `label` 的 `htmlFor` 关联 `SelectTrigger` 的 `id`；无可见标签时提供 `aria-label`。分组可用 `SelectGroup` / `SelectLabel`，分隔线用 `SelectSeparator`。
+- 保留组件内置的方向键导航、Enter 选择、Esc 关闭和焦点恢复，不在业务页面重复拦截这些按键。
+- 通过 `className` 调整布局宽度，沿用共享主题与状态样式；避免固定弹层高度或宽度导致手机视口溢出。
+- 修改共享组件后，检查现有使用页面 [AI 价格计算器](src/tools/ai/AIPriceCalculator.tsx) 与 [存储单位转换](src/tools/convertor/StorageConverter.tsx) 的选择行为和布局。
+
 ### 代码分割配置
 
 实际配置以 [vite.config.ts](vite.config.ts) 为准。当前独立分包包括 React 核心、Radix UI、Lucide、Prettier、Excel、加密、YAML、Token、农历、二维码、diff、HTTP、日期和 SQL 格式化，其他第三方依赖进入 `vendor`。
@@ -1097,6 +1140,7 @@ npm run lint:fix
 ### 测试清单
 
 在提交代码前，确保：
+
 - [ ] `npm run build` 构建成功
 - [ ] `npm run lint` 无错误
 - [ ] `npm test` 无新增失败，既有失败已明确记录
@@ -1105,6 +1149,7 @@ npm run lint:fix
 - [ ] 深色模式显示正常
 - [ ] 移动端响应式正常
 - [ ] 键盘快捷键正常工作
+- [ ] 涉及下拉组件时，方向键 / Enter 选择、Esc 关闭及焦点恢复正常，长列表在手机视口和深色模式下可读且不溢出
 
 ### 测试基线与提交签名
 
