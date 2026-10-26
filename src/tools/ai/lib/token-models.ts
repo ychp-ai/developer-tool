@@ -34,43 +34,32 @@ const MODEL_PROVIDERS: ModelProvider[] = [
     sourceUrl: 'https://developers.openai.com/api/docs/models',
     models: [
       { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', description: '通用与编程' },
+      { id: 'gpt-6-sol', name: 'GPT-6 Sol', description: '编程与智能体' },
       { id: 'gpt-6-astra', name: 'GPT-6 Astra', description: '复杂任务与推理' },
       { id: 'gpt-6-luna', name: 'GPT-6 Luna', description: '轻量任务' },
       {
         id: 'gpt-5',
         name: 'GPT-5',
-        description: '既有模型 · 本地分词',
+        description: '计划于 2026-12-11 停用 · 本地分词',
         encoding: 'o200k_base',
       },
       {
         id: 'gpt-4.1',
         name: 'GPT-4.1',
-        description: '既有模型 · 本地分词',
+        description: '计划于 2027-01-14 停用 · 本地分词',
         encoding: 'o200k_base',
       },
       {
         id: 'gpt-4o',
         name: 'GPT-4o',
-        description: '既有模型 · 本地分词',
+        description: '计划于 2027-01-14 停用 · 本地分词',
         encoding: 'o200k_base',
       },
       {
         id: 'gpt-4o-mini',
         name: 'GPT-4o Mini',
-        description: '既有模型 · 本地分词',
+        description: '计划于 2027-01-14 停用 · 本地分词',
         encoding: 'o200k_base',
-      },
-      {
-        id: 'gpt-4',
-        name: 'GPT-4',
-        description: '历史模型 · 本地分词',
-        encoding: 'cl100k_base',
-      },
-      {
-        id: 'gpt-3.5-turbo',
-        name: 'GPT-3.5 Turbo',
-        description: '历史模型 · 本地分词',
-        encoding: 'cl100k_base',
       },
     ],
   },
@@ -183,13 +172,17 @@ const MODEL_PROVIDERS: ModelProvider[] = [
     models: [
       { id: 'kimi-k3.1-pro', name: 'Kimi K3.1 Pro', description: '通用与推理' },
       { id: 'kimi-k3', name: 'Kimi K3', description: '通用任务' },
-      { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', description: '代码任务' },
+      {
+        id: 'kimi-k2.7-code',
+        name: 'Kimi K2.7 Code',
+        description: '代码任务 · 计划于 2026 年 12 月底停用',
+      },
     ],
   },
   {
     name: '字节跳动',
     sourceUrl:
-      'https://console.volcengine.com/ark/region%3Acn-beijing/docs/model-release-announcement',
+      'https://console.volcengine.com/ark/region%3Acn-beijing/docs/model-list',
     models: [
       {
         id: 'doubao-seed-2-1-pro-260628',
@@ -235,7 +228,8 @@ const MODEL_PROVIDERS: ModelProvider[] = [
   },
   {
     name: 'Meta',
-    sourceUrl: 'https://ai.meta.com/llama/get-started/',
+    sourceUrl:
+      'https://github.com/meta-llama/llama-models/blob/main/models/llama4/MODEL_CARD.md',
     models: [
       {
         id: 'llama-4-maverick',
@@ -246,17 +240,6 @@ const MODEL_PROVIDERS: ModelProvider[] = [
         id: 'llama-4-scout',
         name: 'Llama 4 Scout',
         description: '开放权重 · 参考模型',
-      },
-    ],
-  },
-  {
-    name: '零一万物',
-    sourceUrl: 'https://www.01.ai/cn1',
-    models: [
-      {
-        id: 'yi-lightning',
-        name: 'Yi Lightning',
-        description: '既有模型 · 参考估算',
       },
     ],
   },

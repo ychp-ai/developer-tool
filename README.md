@@ -1,360 +1,172 @@
 # 在线工具箱
 
-> 项目源码：[https://github.com/ychp/developer-tool](https://github.com/ychp/developer-tool)
+基于 React 19、TypeScript 和 Vite（Rolldown）的浏览器工具箱，提供格式化、编码转换、文本处理及 AI 辅助工具。
 
-一个现代化的在线工具箱，提供 40 种实用工具，覆盖 12 大分类，满足开发者、AI 从业者与日常生活的各类需求。
+项目源码：[ychp-ai/developer-tool](https://github.com/ychp-ai/developer-tool)
 
-## ✨ 特性
+## 功能与工具清单
 
-- 🚀 基于 React 19 + TypeScript + Vite（Rolldown）构建
-- 📱 响应式设计，完美支持移动端和桌面端
-- 🎨 使用 Tailwind CSS 打造精美 UI
-- 🛡️ 完全类型安全的 TypeScript 实现
-- 📦 40 种实用工具，12 大分类
-- 🔒 所有数据在本地处理，保护隐私
-- ⚡ 工具按路由懒加载，重型依赖单独分包
-- 🌙 深色模式支持
-- ⌨️ 键盘快捷键支持（Ctrl+K 搜索、ESC 关闭、方向键导航）
-- 🎯 骨架屏加载，流畅的用户体验
-- 🛡️ 错误边界处理，防止应用崩溃
-- 📲 **PWA 支持** - 支持离线访问和桌面安装
+截至 2026-10-26，注册表包含 **33 个页面入口、11 个分组**，其中首页展示 **32 个工具、10 个分类**；开源项目页不显示在首页工具列表中。入口以 [统一注册表](src/features/tool-registry/registry.ts) 为准。
 
-## 🛠️ 工具分类
+| 首页分类 | 数量 | 工具 |
+| --- | ---: | --- |
+| 格式化 | 3 | JSON 格式化、XML 格式化、代码格式化（含 SQL） |
+| 编码转换 | 4 | Base64 编解码、URL 编解码、JSON/YAML 转换、图片 Base64 |
+| 文本处理 | 5 | 正则测试、文本对比、字符串合并拆分、文本提取器、文本长度计算器 |
+| 转换工具 | 5 | 时间戳转换、颜色转换、进制转换、存储单位转换器、科学计算器 |
+| 生成器 | 4 | UUID 生成、密码生成、二维码生成、Cron 生成 |
+| 媒体工具 | 2 | 图片链接预览、表格预览 |
+| 加密工具 | 2 | 哈希生成、JWT 解码 |
+| 浏览器扩展 | 1 | Chrome 扩展 |
+| 生活查询 | 4 | 手机号归属、邮编查询、电话区号、房贷计算器 |
+| AI 工具 | 2 | Token 计算器、AI 价格计算器 |
 
-### 格式化（3 个）
-- **JSON 格式化** - 美化、压缩和验证 JSON 数据，支持树状结构展示
-- **XML 格式化** - 美化和压缩 XML 文档
-- **代码格式化** - 支持 10+ 种编程语言的代码格式化（含 SQL）
+“自研开源”分组提供 `/open-source-projects` 页面。仓库还保留 Function Calling、JSON → Prompt、图像 Prompt、System Prompt、Markdown → Prompt、Few-shot、图像尺寸、RAG 分块、向量相似度这 9 个 AI 工具的源码，但当前未注册路由，不计入可用工具数量。
 
-### 编码转换（6 个）
-- **Base64 编解码** - Base64 编码和解码工具，支持文本转换
-- **URL 编解码** - URL 编码和解码工具
-- **JSON/YAML 转换** - JSON 和 YAML 格式互相转换
-- **颜色转换** - RGB、HSL、HEX 等颜色格式转换，实时预览
-- **进制转换** - 二进制、八进制、十进制、十六进制互转
-- **时间戳转换** - Unix 时间戳与日期时间互转
+- 工具按路由懒加载，重型依赖单独分包，页面具有骨架屏和错误边界。
+- 支持浅色/深色主题、桌面/移动端布局、收藏和最近使用。
+- 支持 `Ctrl+K` / `Cmd+K` 搜索、`↑` / `↓` 选择结果、`Enter` 打开工具、`Esc` 清除搜索或关闭面板。
+- 支持 PWA 安装和资源缓存；首次完成缓存后，本地计算工具可离线使用。外部查询接口和远程图片仍需要网络。
 
-### 文本处理（5 个）
-- **正则测试** - 实时测试正则表达式，支持多种匹配模式
-- **文本对比** - 对比两个文本的差异，高亮显示不同部分
-- **字符串合并拆分** - 支持多种分隔符的字符串合并和拆分
-- **文本提取器** - 从文本中提取特定内容，支持去重、排序
-- **文本长度计算** - 统计文本的字符数、词数、行数、字节数等
+## Token 计算器
 
-### 生成器（4 个）
-- **UUID 生成** - 生成标准的 UUID v4
-- **密码生成** - 生成安全的随机密码，可自定义规则
-- **二维码生成** - 将文本转换为二维码图片，支持自定义样式
-- **Cron 表达式** - Cron 表达式生成和解析工具
+当前模型目录覆盖 **12 家厂商、37 个模型**，支持按厂商、名称和模型 ID 搜索，并提供官方文档链接和核对日期。目录保存在 [token-models.ts](src/tools/ai/lib/token-models.ts)，不在运行时自动同步。
 
-### 计算器（1 个）
-- **通用计算器** - 在线科学计算器
+- 分词在 Web Worker 中完成，输入防抖 200ms，按编码缓存分词器，并丢弃过期结果。
+- 统计完整文本；彩色预览最多显示 200 个 Token，避免长文本生成过多页面元素。
+- 保留空白字符，把特殊控制标记作为普通文本处理；字符数按 Unicode 码点统计。
+- 支持 `{角色}`、`{name}` 等变量，变量值按字面替换，不递归替换。
+- “记住输入”默认关闭。开启后在当前浏览器保存文本、变量和模型选择；关闭后删除缓存。缓存中的模型已移除时，保留文本和变量并回退到默认模型。
 
-### 媒体工具（2 个）
-- **图片链接预览** - 批量预览图片链接，支持多行输入
-- **图片 Base64** - 将图片转换为 Base64 编码
+已验证本地编码映射的 OpenAI 模型标记为“本地分词”；其他模型标记为“参考估算”，使用统一参考分词器，结果可能与厂商实际用量有较大差异。统计仅包含输入文本，不包含消息封装、工具定义、图片或推理 Token，实际用量以厂商返回为准。AI 价格计算器共用此模型目录；价格和计费规则单独核对维护。
 
-### 数据工具（1 个）
-- **表格预览** - 在线预览 CSV、Excel、JSON 表格数据
+### 模型停用维护记录
 
-### 加密工具（2 个）
-- **哈希生成** - 生成 MD5、SHA-1、SHA-256 等哈希值
-- **JWT 解码** - 解码和查看 JWT Token 内容
+已逐项检查原目录的 13 家厂商、39 个模型，并补充 GPT-6 Sol，累计核对 40 个模型，目前保留 12 家厂商的 37 个模型。每家厂商的模型 ID、核对结论和官方来源见 [完整模型核对记录](docs/token-model-audit.md)。
 
-### 浏览器扩展（1 个）
-- **Chrome 扩展** - 实用 Chrome 浏览器扩展工具集
+2026-10-26 核对后，已从选择器删除下列模型：
 
-### 生活查询（4 个）
-- **电话号码查询** - 查询手机号码归属地信息
-- **邮政编码查询** - 查询全国各地邮政编码
-- **区号查询** - 查询全国各地电话区号
-- **房贷计算器** - 商业贷款/公积金/组合贷款月供计算
+| 模型 | 官方停止服务时间 | 依据 |
+| --- | --- | --- |
+| GPT-4、GPT-3.5 Turbo | 2026-10-23 | [OpenAI API 停用公告](https://developers.openai.com/api/docs/deprecations) |
+| Yi Lightning | 2026-09-03 24:00 | [零一万物开放平台服务调整公告](https://platform.lingyiwanwu.com/) |
 
-### AI 工具（11 个）
-- **Token 计算器** - 计算文本的 Token 数量（支持多种模型）
-- **AI 价格计算器** - 计算不同 AI 模型的 API 调用成本
-- **Function Calling 生成器** - 可视化生成 OpenAI Function Calling JSON Schema
-- **JSON → Prompt** - 将 JSON 数据转为结构化 Prompt
-- **图像 Prompt 生成器** - Midjourney/DALL-E/Stable Diffusion 提示词生成
-- **System Prompt 生成器** - 生成系统提示词，含角色设定与约束条件
-- **Markdown → Prompt** - Markdown 转 Prompt 格式
-- **Few-shot 格式化** - 格式化 Few-shot 学习示例
-- **图像尺寸计算器** - 计算图像的 Token 消耗（GPT-4V/Claude 3）
-- **RAG 文本分块器** - 按 Token、字符、段落或句子分块，支持重叠
-- **向量相似度计算** - 计算向量间的余弦相似度、欧氏距离、点积
+GPT-5 计划于 2026-12-11 停用，GPT-4.1、GPT-4o、GPT-4o Mini 计划于 2027-01-14 停用，目前保留并显示日期。参见 [OpenAI 公告](https://developers.openai.com/api/docs/deprecations)。Kimi K2.7 Code 所属 K2 系列计划于 2026 年 12 月底停用，2026-10-31 起不再向新注册用户开放，当前仍保留。参见 [Kimi 模型文档](https://platform.kimi.ai/docs/models)。
 
-## 🎯 技术栈
+## AI 价格计算器
 
-### 核心框架
-- **React 19** - UI 框架
-- **TypeScript** - 类型安全
-- **Vite（Rolldown）** - 构建工具
-- **React Router v7** - 路由管理
+与 Token 计算器共用 **12 家厂商、37 个模型**，已核对 34 个官方报价；Kimi K2.7 Code 与两个 Llama 4 模型需填写实际服务商报价。逐模型价格、适用区域和官方来源见 [价格核对记录](docs/ai-pricing-audit.md)。
 
-### UI 框架
-- **Tailwind CSS** - CSS 框架
-- **Lucide React** - 图标库
-- **Radix UI** - 无样式的 UI 组件
+- 输入单次输入 / 计费输出 Token 和调用次数，按每百万 Token 单价估算；长上下文档位按单次输入选择，应用于整次请求。
+- 保留官方报价的 USD / CNY 币种，跨币种时才换算。汇率可编辑，默认 7.2 仅为示例。
+- 按费用日期应用已公布的 Gemini 调价；其他价格使用核对日快照，不自动联网更新。
+- 支持厂商筛选、模型搜索、成本排序和自定义合同报价；缺少报价、超出已核实档位及非法输入均不参与最低成本比较。
+- 估算不含缓存读写、批处理、工具调用、多模态、税费、额度和合同折扣。输入的输出量应包含计费推理 Token；价格档位不代表模型支持的上下文上限。
 
-### 功能库
-- **dayjs** - 日期处理
-- **crypto-js** - 加密库
-- **diff** - 文本对比
-- **qrcode / react-qr-code** - 二维码生成
-- **axios** - HTTP 请求
-- **xlsx** - Excel 文件处理
-- **js-yaml** - YAML 解析
-- **js-tiktoken** - Token 计算
-- **prettier** - 代码格式化
-- **sql-formatter** - SQL 格式化
-- **react-colorful** - 颜色选择器
-- **lunar-typescript** - 农历日期
-- **vite-plugin-pwa** - PWA 支持
+## 数据处理与存储
 
-### 开发工具
-- **ESLint** - 代码检查
-- **TypeScript ESLint** - TypeScript 代码检查
-- **Workbox** - Service Worker 管理
+格式化、编码转换、Token 统计等计算在浏览器本地执行，Token 文本不会发送给模型厂商。主题、收藏、最近使用和部分工具的可选缓存保存在浏览器本地存储中。
 
-## 🌟 功能亮点
+部分功能会请求第三方服务：手机号归属查询会发送手机号，邮编查询会发送查询条件，图片链接预览会访问输入的远程地址。第三方服务的可用性、跨域限制和数据处理方式由相应服务决定。
 
-### 性能优化
-- **路由懒加载** - 40 个工具组件按需加载
-- **代码分割** - 精细化分割大型第三方库
-  - vendor-react - React 核心
-  - vendor-xlsx - Excel 处理
-  - vendor-tiktoken - Token 计算（按需加载）
-  - vendor-lunar - 农历库（按需加载）
-  - vendor-prettier - 代码格式化（按需加载）
-  - vendor-sql-formatter - SQL 格式化（按需加载）
-- **初始加载优化** - 工具模块按需加载；PWA 安装时仍会预缓存离线资源
+## 快速开始
 
-### 键盘快捷键
-- **Ctrl+K (Cmd+K)** - 聚焦搜索框
-- **ESC** - 清除搜索 / 关闭侧边栏 / 关闭弹窗（按优先级）
-- **↑↓** - 在搜索结果中导航
-- **Enter** - 打开选中的工具
-
-### 用户体验
-- **骨架屏加载** - 流畅的加载动画，减少白屏感知
-- **错误边界** - 捕获组件错误，显示友好提示
-- **响应式侧边栏** - 支持展开/收起，悬停显示
-- **收藏功能** - 收藏常用工具
-- **最近使用** - 记录最近打开的工具
-
-### 精美 UI 设计
-- 渐变色卡片设计
-- 平滑过渡动画
-- 统一的配色方案
-- 深色模式支持
-
-### 数据隐私
-- 所有处理在浏览器本地完成
-- 不收集任何用户数据
-- 不向服务器发送敏感信息
-
-### PWA 支持
-- **离线访问** - Service Worker 缓存核心资源，支持离线使用
-- **桌面安装** - 支持安装为桌面应用（Windows/macOS/Linux）
-- **移动端安装** - 支持添加到主屏幕（iOS/Android）
-- **自动更新** - 定期检查更新，有新版本时提示用户
-
-## 🚀 快速开始
-
-### 环境要求
-
-- Node.js >= 18.0.0
-- npm >= 9.0.0
-
-### 安装依赖
+使用 **Node.js 22.18+** 和 npm。测试直接使用 Node 的 TypeScript 类型擦除能力。
 
 ```bash
-npm install
-```
-
-### 启动开发服务器
-
-```bash
+npm ci
 npm run dev
 ```
 
-访问 [http://localhost:5173](http://localhost:5173) 查看应用。
+开发服务默认地址为 [http://localhost:5173](http://localhost:5173)，实际端口以终端输出为准。
 
-### 构建生产版本
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | 启动开发服务 |
+| `npm run build` | TypeScript 检查并生成 `dist/` |
+| `npm run preview` | 本地预览生产构建 |
+| `npm run lint` | ESLint 检查 |
+| `npm run lint:fix` | 自动修复可修复的 ESLint 问题 |
+| `npm test` | 运行 `tests/*.test.mjs` |
 
-```bash
-npm run build
+## 项目结构与架构
+
+```text
+src/
+├── app/                    # App、路由、Provider 和加载/错误边界
+├── features/
+│   ├── tool-registry/      # 工具定义，首页/菜单/搜索/路由的唯一来源
+│   ├── navigation/         # 搜索、菜单、收藏与最近使用
+│   └── theme/              # 主题契约
+├── components/
+│   ├── ui/                 # Button、Card 等基础组件
+│   ├── shared/             # CalendarCard、JsonTree 等共享组件
+│   └── tool/               # CopyButton、ToolPageHeader 等工具组件
+├── contexts/               # Context Provider
+├── hooks/                  # 通用 Hooks
+├── layouts/                # 页面外壳
+├── pages/                  # 首页、404、开源项目页
+├── tools/                  # 工具实现，按代码领域分类
+│   └── ai/lib/             # 模型目录、价格与成本计算、分词、缓存和 Worker
+├── lib/                    # 通用辅助函数
+├── main.tsx                # DOM 启动入口
+├── pwa.ts                  # Service Worker 注册与更新
+└── index.css               # 全局样式
+public/                     # 静态资源
+scripts/                    # 辅助脚本
+tests/                      # Node 内置测试框架用例
 ```
 
-构建产物将生成在 `dist` 目录中。
+`tools/` 的源码目录与首页分类不必一一对应。例如图片 Base64 的源码在 `media/`，首页归入“编码转换”；表格预览的源码在 `utils/`，首页归入“媒体工具”。
 
-### 代码检查
+- `app/` 装配 Provider、Router、Suspense 和错误边界；`main.tsx` 只启动应用。
+- 注册表的 `load` 必须动态导入工具，避免首页提前加载工具业务或重型依赖。
+- 工具业务放在 `tools/<分类>/`，复杂纯计算放入同分类的 `lib/`。
+- `components/`、`hooks/`、`lib/` 不反向依赖 `app/`；主题 Hook 从 `hooks/useTheme` 导入。
+- 本地存储必须校验格式并处理读写失败，沿用已有键和兼容回退。
+
+技术栈为 React 19、TypeScript 5.9、React Router 7、Tailwind CSS 3、Radix UI 和 Lucide。构建使用 Vite 的 Rolldown 版本，PWA 使用 `vite-plugin-pwa` / Workbox。具体依赖以 [package.json](package.json) 和锁文件为准。
+
+## 开发与验证
+
+新增工具时，在 `src/tools/<分类>/` 创建使用命名导出的函数组件，然后在 [registry.ts](src/features/tool-registry/registry.ts) 注册名称、路径、图标、渐变和动态 `load`。首页、菜单、搜索和路由会自动读取注册表。
+
+遵循 [AGENTS.md](AGENTS.md) 的 React、TypeScript、Tailwind、可访问性和模型目录维护规范。针对复杂计算、缓存恢复和边界条件添加有意义的测试，并执行：
 
 ```bash
+npm test
 npm run lint
-```
-
-## 📦 生产部署
-
-本应用构建后为纯静态文件，可以部署到任何静态网站托管服务。
-
-### 推荐部署平台
-
-- **Vercel** - 零配置部署，全球 CDN
-- **Netlify** - 免费托管，自动部署
-- **Cloudflare Pages** - 全球加速，免费 SSL
-- **GitHub Pages** - 免费 GitHub 托管
-
-## 📁 项目结构
-
-```
-developer-tools/
-├── src/
-│   ├── assets/              # 静态资源
-│   │   └── images/          # 图片资源
-│   ├── components/          # 公共组件
-│   │   ├── ui/              # UI 基础组件
-│   │   │   ├── button.tsx
-│   │   │   ├── card.tsx
-│   │   │   ├── skeleton.tsx
-│   │   │   ├── ErrorBoundary.tsx
-│   │   │   ├── PWAInstallPrompt.tsx
-│   │   │   └── ...
-│   │   ├── shared/          # 共享组件
-│   │   │   ├── CalendarCard.tsx
-│   │   │   └── JsonTree.tsx
-│   │   ├── tool/            # 工具相关可复用组件
-│   │   │   ├── CopyButton.tsx
-│   │   │   ├── EmptyState.tsx
-│   │   │   ├── EncodeDecodeLayout.tsx
-│   │   │   ├── ModeSwitch.tsx
-│   │   │   └── ToolPageHeader.tsx
-│   │   └── ThemeToggle.tsx
-│   ├── contexts/            # React Context
-│   │   └── ThemeContext.tsx  # 主题上下文
-│   ├── hooks/               # 自定义 Hooks
-│   │   ├── useClipboard.ts
-│   │   ├── useErrorHandler.ts
-│   │   ├── useKeyboardShortcuts.ts
-│   │   └── useUndoRedo.ts
-│   ├── layouts/             # 布局组件
-│   │   └── Layout.tsx       # 主布局（含侧边栏）
-│   ├── lib/                 # 工具函数
-│   │   └── utils.ts
-│   ├── pages/               # 页面组件
-│   │   ├── Home.tsx         # 首页
-│   │   └── NotFound.tsx     # 404 页面
-│   ├── tools/               # 工具组件 (40个)
-│   │   ├── ai/              # AI 工具 (11个)
-│   │   ├── browser/         # 浏览器扩展 (1个)
-│   │   ├── calculator/      # 计算器 (1个)
-│   │   ├── convertor/       # 编码转换 (6个)
-│   │   ├── formatting/      # 格式化工具 (3个)
-│   │   ├── generator/       # 生成器 (4个)
-│   │   ├── lifestyle/       # 生活查询 (4个)
-│   │   ├── media/           # 媒体工具 (2个)
-│   │   ├── security/        # 加密工具 (2个)
-│   │   ├── text/            # 文本处理 (5个)
-│   │   └── utils/           # 数据工具 (1个)
-│   ├── App.tsx
-│   ├── app/                 # App 装配、路由与错误/加载边界
-│   ├── features/            # 工具注册表、导航行为与主题契约
-│   ├── main.tsx             # DOM 启动入口
-│   ├── pwa.ts               # PWA 注册
-│   └── index.css            # 全局样式
-├── public/                  # 公共静态资源
-├── scripts/                 # 脚本工具
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-├── tailwind.config.js
-├── README.md
-└── AGENTS.md                # AI 智能体指南
-```
-
-## 架构约定
-
-- `app/` 负责装配 Provider、Router、Suspense 和错误边界；`main.tsx` 只启动应用。
-- `features/tool-registry/` 是工具入口的唯一来源。`load` 必须使用动态导入，不能静态导入工具组件或重型库。
-- `features/navigation/` 管理搜索、菜单展开、收藏和最近访问；`layouts/` 负责外壳展示。
-- `tools/<分类>/` 保留独立的工具页面。复杂计算放入同分类的 `lib/`，不要依赖导航或应用入口。
-- `components/`、`hooks/`、`lib/` 提供共享能力，不反向依赖 `app/`。主题 Hook 从 `hooks/useTheme` 导入。
-- 本地存储是不可靠的外部能力；共享存储辅助函数负责格式校验和不可用时的降级，沿用已有存储键。
-- 每个工具路由有独立错误边界，切换工具时重置；顶层边界保护应用装配。
-
-```bash
 npm run build
-npm run lint
-npm test  # Node.js 22.18+，原生 TypeScript 类型擦除与 node:test
+npm run preview
 ```
 
-`tests/` 覆盖注册表完整性、撤销重做分支、存储容错、分块边界和 Markdown 转换。修改工具时，还需在生产预览中验证输入/输出、文件和复制操作，以及浅色/深色、桌面/移动端。第三方号码/邮编接口应单独核验，固定响应测试不能证明真实服务可用。
+在生产预览中检查相关页面的输入/输出、复制或文件操作，以及桌面/移动端、浅色/深色和键盘操作。涉及第三方查询时另行核验真实服务；固定响应测试不能证明远程接口可用。
 
-## 🔧 开发指南
+截至 2026-10-26，完整测试存在 3 项既有失败：`tests/registry.test.mjs` 的数量与 RAG/向量路由断言，以及 `tests/search.test.mjs` 的 AI 工具数量断言仍按旧注册表编写，与当前注释掉 9 个 AI 入口的状态不一致。报告验证结果时应区分这些既有失败与新增回归，不能将完整测试标记为通过。
 
-### 添加新工具
+## 部署
 
-1. 在 `src/tools/` 对应分类目录下创建新的工具组件
-2. 在 `src/features/tool-registry/registry.ts` 对应分组添加名称、路径、图标、渐变和 `load` 动态导入
-3. 首页、导航、搜索和 `src/app/router.tsx` 自动消费注册表，无需重复配置
+构建产物是 `dist/` 中的静态文件。Vercel 使用 `npm run build`，输出目录设为 `dist`；[vercel.json](vercel.json) 已包含 SPA 路由回退。其他静态托管服务也需将工具深层路径回退到 `index.html`，并正确配置部署基础路径。
 
-### 组件规范
+### Vercel 提交签名要求
 
-- 使用函数组件 + Hooks
-- 使用 TypeScript 定义类型
-- 遵循现有的命名约定
-- 使用 Tailwind CSS 进行样式设计
-- 确保响应式设计
+若项目启用了 **Require Verified Commits**，GitHub 上的提交必须显示 `Verified` 才能触发部署。详见 [Vercel Git 设置](https://vercel.com/docs/project-configuration/git-settings)。使用 SSH 签名时：
 
-### 性能考虑
+1. 将用于签名的 SSH **公钥**添加到 GitHub，类型选择 **Signing key**；仅添加为 Authentication key 不等同于签名登记。
+2. 在本仓库配置以下选项，将示例路径替换为自己的公钥路径：
 
-- 大型依赖库按需加载
-- 避免在组件中进行重复计算
-- 使用 useMemo 和 useCallback 优化性能
-- 图片使用 CDN 加速
+   ```bash
+   git config --local gpg.format ssh
+   git config --local user.signingkey /absolute/path/to/signing-key.pub
+   git config --local commit.gpgsign true
+   ```
 
-## 📝 更新日志
+3. 新建签名提交并推送，再检查 GitHub 的 `Verified` 状态和 Vercel 部署结果。上述配置只影响后续提交，不会补签已有提交。
 
-### v1.1.0 (最新)
-- ✅ 新增计算器工具
-- ✅ 新增文本长度计算器
-- ✅ 新增向量相似度计算工具
-- ✅ 升级 React Router 至 v7
-- ✅ 新增 sql-formatter 依赖
-- ✅ 工具总数从 26 增至 39
+具体要求参见 [GitHub SSH 签名配置](https://docs.github.com/en/authentication/managing-commit-signature-verification/telling-git-about-your-signing-key)。
 
-### v1.0.0
-- ✅ 新增 26 种实用工具
-- ✅ 实现路由懒加载和代码分割
-- ✅ 添加键盘快捷键支持
-- ✅ 实现骨架屏加载和错误边界
-- ✅ 支持深色模式
-- ✅ 性能优化：初始加载减少 94%
-- ✅ PWA 支持：离线访问、桌面安装、自动更新
+## 贡献与许可证
 
-## 🤝 贡献
+欢迎通过 [GitHub Issues](https://github.com/ychp-ai/developer-tool/issues) 或 Pull Request 提交建议和改进。提交遵循约定式提交，例如 `fix(token-calculator): 移除已停用模型`。
 
-欢迎提交 Issue 和 Pull Request！
-
-### 贡献指南
-
-1. Fork 本仓库
-2. 创建您的特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 提交您的修改 (`git commit -m 'feat: Add some AmazingFeature'`)
-4. 推送到分支 (`git push origin feature/AmazingFeature`)
-5. 开启一个 Pull Request
-
-## 📄 许可证
-
-本项目基于 [MIT License](LICENSE) 开源。
-
-## 🙏 致谢
-
-- [Lucide Icons](https://lucide.dev/) - 精美的图标库
-- [Tailwind CSS](https://tailwindcss.com/) - 优秀的 CSS 框架
-- [Radix UI](https://www.radix-ui.com/) - 无障碍的 UI 组件库
-- [Vite](https://vitejs.dev/) - 快速的构建工具
-
----
-
-Made with ❤️ by [ychp](https://github.com/ychp)
+本项目采用 [MIT License](LICENSE)。

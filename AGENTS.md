@@ -1,114 +1,127 @@
 # AI 智能体指南
 
-> 本文档专为 AI 智能体设计，帮助快速理解项目架构、开发规范和最佳实践。
+> 本文档说明当前项目结构、入口维护方式和开发约束。功能介绍与部署步骤见 [README.md](README.md)。
 
 ## 项目概述
 
-**项目名称**: 在线工具箱 (Developer Tools)
+**项目名称**：在线工具箱（Developer Tools）
 
-**技术栈**:
-- React 19 + TypeScript + Vite（Rolldown）
-- React Router v7
-- Tailwind CSS + Radix UI
-- 40 个懒加载工具组件
+**技术栈**：React 19、TypeScript 5.9、React Router 7、Tailwind CSS 3、Radix UI、Vite（Rolldown）。开发和测试使用 **Node.js 22.18+**，依赖以 `package.json` 和锁文件为准。
 
-**核心特性**:
-- 路由懒加载（首屏仅 425KB）
-- 代码分割优化
-- 键盘快捷键支持
-- 深色模式
-- 骨架屏 + 错误边界
+**当前入口**（2026-10-26）：注册表包含 33 个页面、11 个分组；首页展示 32 个工具、10 个分类。开源项目页设置了 `showOnHome: false`。不要按源码文件数量推算已上线工具数。
+
+**核心能力**：按路由懒加载、重型依赖分包、搜索快捷键、收藏/最近使用、深色模式、响应式布局、骨架屏、错误边界及 PWA。包体积应以当前构建结果为准。
 
 ## 项目结构
 
-```
+```text
 src/
-├── components/ui/        # UI 基础组件
-├── components/tool/      # 工具相关可复用组件
-├── components/shared/    # 共享组件（CalendarCard, JsonTree）
-├── contexts/            # React Context
-├── hooks/              # 自定义 Hooks
-├── layouts/            # 布局组件
-├── pages/              # 页面组件
-├── tools/              # 工具组件 (40个)
-│   ├── ai/             # AI 工具 (11个)
-│   ├── browser/        # 浏览器扩展 (1个)
-│   ├── calculator/     # 计算器 (1个)
-│   ├── convertor/      # 编码转换 (6个)
-│   ├── formatting/     # 格式化工具 (3个)
-│   ├── generator/      # 生成器 (4个)
-│   ├── lifestyle/      # 生活查询 (4个)
-│   ├── media/          # 媒体工具 (2个)
-│   ├── security/       # 加密工具 (2个)
-│   ├── text/           # 文本处理 (5个)
-│   └── utils/          # 数据工具 (1个)
-├── lib/                # 工具函数
-└── main.tsx           # 入口文件
+├── app/                    # App、Router、Provider 和错误/加载边界
+├── features/
+│   ├── tool-registry/      # 工具入口唯一来源
+│   ├── navigation/         # 搜索、菜单、收藏和最近使用
+│   └── theme/              # 主题契约
+├── components/ui/          # UI 基础组件
+├── components/tool/        # CopyButton、ToolPageHeader 等
+├── components/shared/      # CalendarCard、JsonTree 等
+├── contexts/               # Context Provider
+├── hooks/                  # 自定义 Hooks
+├── layouts/                # 页面外壳
+├── pages/                  # 首页、404、开源项目页
+├── tools/                  # 工具业务代码
+│   ├── ai/                 # AI 工具（含未注册入口的源码）
+│   │   └── lib/            # 模型目录、纯计算、缓存和 Worker
+│   ├── browser/
+│   ├── calculator/
+│   ├── convertor/
+│   ├── formatting/
+│   ├── generator/
+│   ├── lifestyle/
+│   ├── media/
+│   ├── security/
+│   ├── text/
+│   └── utils/
+├── lib/                    # 通用辅助函数
+├── main.tsx                # DOM 启动入口
+├── pwa.ts                  # Service Worker 注册/更新
+└── index.css               # 全局样式
+tests/                      # node:test 测试
 ```
 
-## 工具分类清单
+## 工具分类与入口
 
-### 1. 格式化 (3个)
-- JSON 格式化 (`/json-formatter`)
-- XML 格式化 (`/xml-formatter`)
-- 代码格式化 (`/code-formatter`)
+入口由 [src/features/tool-registry/registry.ts](src/features/tool-registry/registry.ts) 统一维护，源码目录和首页分类可以不同。
 
-### 2. 编码转换 (6个)
-- Base64 编解码 (`/base64`)
-- URL 编解码 (`/url-encoder`)
-- JSON/YAML 转换 (`/json-yaml-converter`)
-- 颜色转换 (`/color-converter`)
-- 进制转换 (`/number-converter`)
-- 时间戳转换 (`/timestamp`)
+| 分组 | 数量 | 路径 |
+| --- | ---: | --- |
+| 格式化 | 3 | `/json-formatter`、`/xml-formatter`、`/code-formatter` |
+| 编码转换 | 4 | `/base64`、`/url-encoder`、`/json-yaml-converter`、`/image-base64` |
+| 文本处理 | 5 | `/regex-tester`、`/diff-checker`、`/string-join-split`、`/text-extractor`、`/text-length-calculator` |
+| 转换工具 | 5 | `/timestamp`、`/color-converter`、`/number-converter`、`/storage-converter`、`/calculator` |
+| 生成器 | 4 | `/uuid`、`/password-generator`、`/qr-generator`、`/cron-generator` |
+| 媒体工具 | 2 | `/image-link-preview`、`/table-viewer` |
+| 加密工具 | 2 | `/hash-generator`、`/jwt-decoder` |
+| 浏览器扩展 | 1 | `/chrome-extensions` |
+| 生活查询 | 4 | `/phone-number`、`/postal-code`、`/area-code`、`/mortgage-calculator` |
+| AI 工具 | 2 | `/token-calculator`、`/ai-price-calculator` |
+| 自研开源 | 1 | `/open-source-projects`（不展示在首页） |
 
-### 3. 文本处理 (5个)
-- 正则测试 (`/regex-tester`)
-- 文本对比 (`/diff-checker`)
-- 字符串合并拆分 (`/string-join-split`)
-- 文本提取器 (`/text-extractor`)
-- 文本长度计算 (`/text-length-calculator`)
+下列 9 个 AI 工具保留源码，但在注册表中被注释：Function Calling 生成器、JSON → Prompt、图像 Prompt 生成器、System Prompt 生成器、Markdown → Prompt、Few-shot 格式化、图像尺寸计算器、RAG 文本分块器、向量相似度计算。不要在无关修改中恢复这些入口。
 
-### 4. 生成器 (4个)
-- UUID 生成 (`/uuid`)
-- 密码生成 (`/password-generator`)
-- 二维码生成 (`/qr-generator`)
-- Cron 生成 (`/cron-generator`)
+## 架构边界
 
-### 5. 计算器 (1个)
-- 通用计算器 (`/calculator`)
+- `main.tsx` 只启动应用；`app/` 装配 Provider、Router、Suspense 和错误边界。
+- 首页、菜单、搜索和路由统一读取注册表。`load` 使用动态导入，禁止静态引入工具组件或重型库。
+- 工具业务放在 `tools/<分类>/`，复杂纯计算放在同分类的 `lib/`；不要反向依赖导航或应用装配。
+- `components/`、`hooks/`、`lib/` 不依赖 `app/`。主题 Hook 从 `hooks/useTheme` 引入。
+- 每个工具路由有独立错误边界，切换路由时重置；顶层边界保护应用装配。
+- 本地存储数据必须校验类型并处理读写失败，修改存储结构时兼容已有键和旧数据。
+- 涉及手机号、邮编查询及远程图片时检查真实网络行为；不要声明整个应用完全离线或所有数据都不会发送到外部。
 
-### 6. 媒体工具 (2个)
-- 图片链接预览 (`/image-link-preview`)
-- 图片 Base64 (`/image-base64`)
+## Token 计算器维护
 
-### 7. 数据工具 (1个)
-- 表格预览 (`/table-viewer`)
+相关文件位于 `src/tools/ai/`：
 
-### 8. 加密工具 (2个)
-- 哈希生成 (`/hash-generator`)
-- JWT 解码 (`/jwt-decoder`)
+| 文件 | 职责 |
+| --- | --- |
+| `TokenCalculator.tsx` | 输入、模型搜索、变量、结果与预览界面 |
+| `lib/token-models.ts` | 厂商/模型目录、编码映射、来源和核对日期 |
+| `lib/token-input.ts` | 变量解析/替换、缓存格式校验与恢复 |
+| `lib/token-counter.ts` | 分词器缓存、完整计数和有界预览 |
+| `lib/token-counter.worker.ts` | 后台分词入口 |
+| `lib/use-token-count.ts` | 200ms 防抖、Worker 生命周期、请求序号及错误/重试 |
+| `lib/token-worker-types.ts` | Worker 请求与响应协议 |
 
-### 9. 浏览器扩展 (1个)
-- Chrome 扩展 (`/chrome-extensions`)
+### 模型目录
 
-### 10. 生活查询 (4个)
-- 手机号归属 (`/phone-number`)
-- 邮编查询 (`/postal-code`)
-- 电话区号 (`/area-code`)
-- 房贷计算器 (`/mortgage-calculator`)
+- 截至 2026-10-26，目录包含 12 家厂商、37 个模型。更新时逐家、逐模型 ID 核对官方模型列表和停用公告，并同步 `MODEL_CATALOG_UPDATED_AT`、来源链接、README 及 [完整核对记录](docs/token-model-audit.md)。
+- 已停止服务的模型应从可选目录移除；区分具体模型 ID、API 别名、单个快照、ChatGPT 产品下线和第三方渠道下线，不能混为一谈。
+- 已公告但尚未到停用时间的模型可以保留，并在描述中标注日期；开放权重参考模型不能仅因某托管渠道停用就删除。
+- 本次移除 `gpt-4`、`gpt-3.5-turbo`（2026-10-23 停用）及 `yi-lightning`（2026-09-03 停服），官方证据见 README 的维护记录。
+- GPT-5、GPT-4.1、GPT-4o、GPT-4o Mini、Kimi K2.7 Code 尚在停用过渡期，日期见目录描述和官方文档；到期后重新核对并移除。
+- “模型仍提供服务”与“本地分词准确”分别验证。仅已确认的本地编码映射可标为 `exact`，其余标为 `estimate`，明确使用参考编码。
+- 不将参考 Token 数宣称为厂商账单用量；文本计数不包含消息封装、工具定义、图像及推理 Token。
+- 两个计算器共用 `lib/token-models.ts` 模型目录；新增或移除模型时同步核对价格覆盖，价格及计费规则仍独立维护。
 
-### 11. AI 工具 (11个)
-- Token 计算器 (`/token-calculator`)
-- AI 价格计算器 (`/ai-price-calculator`)
-- Function Calling 生成器 (`/function-calling-generator`)
-- JSON → Prompt (`/json-to-prompt`)
-- 图像 Prompt 生成器 (`/image-prompt-generator`)
-- System Prompt 生成器 (`/system-prompt-generator`)
-- Markdown → Prompt (`/markdown-to-prompt`)
-- Few-shot 格式化 (`/fewshot-formatter`)
-- 图像尺寸计算器 (`/image-size-calculator`)
-- RAG 文本分块器 (`/rag-text-chunker`)
-- 向量相似度计算 (`/vector-similarity`)
+### 计算与缓存约束
+
+- 重型分词库及词表留在 Worker 计算链中，UI 使用类型导入，不在组件每次渲染时创建分词器。
+- 请求序号和清理逻辑必须阻止旧结果覆盖新输入；失败时显示错误并支持重试，不能静默显示为 0。
+- 空字符串为 0，但纯空白也需要计数。特殊控制标记按普通文本编码；字符数按 Unicode 码点统计。
+- 预览上限为 200 个 Token，完整计数不截断；合并不完整的 UTF-8 分片，避免显示乱码。
+- 变量使用单次回调替换，保留 `$&`、`$1` 等字面值，不递归替换其他占位符。
+- 缓存键为 `token-calculator-cache`，默认关闭，开启后保存文本、变量和模型；关闭后删除。
+- 移除模型后，旧缓存应保留输入和变量并回退到默认模型。修改这些行为时运行 `tests/token-calculator.test.mjs` 并覆盖相关边界。
+
+## AI 价格计算器维护
+
+- `AIPriceCalculator.tsx` 负责用量、筛选、对比与自定义报价；`lib/ai-pricing.ts` 保存原币种价格、区域、来源、输入档位及已公布调价日期；`lib/ai-cost.ts` 提供纯计算与校验。
+- 每个共享模型必须且只能具有官方报价或明确的手动报价原因；运行 `tests/ai-price-calculator.test.mjs` 验证完整覆盖。当前 34 个官方报价、3 个手动报价。
+- 价格单位统一为每百万 Token，保留 USD / CNY 原币种，仅跨币种换算；默认汇率是示例，不能宣称实时。
+- 长上下文阈值按单次输入计算，不能用累计调用量触发；选中档位对整次请求生效。核对阈值是否包含边界、区域、缓存、峰谷和 Batch 模式，避免混用报价。
+- 缺失价格不能写成 0，不可计算结果不得参与最低值比较；自定义报价只有在输入 / 输出单价均有效时生效，允许用户明确填写 0。
+- 费用日期不能早于价格快照；已公告调价在生效日切换，不依赖请求量。日期不代表模型服务期限或自动同步未来价格。
+- 更新时同步 `PRICING_UPDATED_AT`、[价格核对记录](docs/ai-pricing-audit.md) 及 README，并验证币种双向换算、阈值临界值、数量校验、缺失报价和日期切换。
 
 ## 开发规范
 
@@ -318,7 +331,7 @@ interface ButtonProps {
 }
 
 export function Button({ label, disabled = false, onClick }: ButtonProps) {
-  return <button disabled={onClick}>{label}</button>
+  return <button disabled={disabled} onClick={onClick}>{label}</button>
 }
 
 // ✅ 正确 - 使用 type
@@ -368,7 +381,7 @@ export function List<T>({ items, renderItem }: ListProps<T>) {
 #### 性能优化规范
 
 **React.memo**
-- 使用 `React.memo` 包装纯组件，避免不必要的重新渲染
+- 对确有重复渲染成本且 Props 稳定的组件使用 `React.memo`，不要默认包装所有组件
 - 对于大型列表使用虚拟化 (react-window/react-virtualized)
 
 ```typescript
@@ -385,13 +398,12 @@ export const ExpensiveComponent = React.memo(({ data, onUpdate }) => {
 ```typescript
 // ✅ 正确
 const sortedList = useMemo(() => {
-  return list.sort((a, b) => a.value - b.value)
+  return [...list].sort((a, b) => a.value - b.value)
 }, [list])
 ```
 
 **useCallback**
-- 使用 `useCallback` 缓存传递给子组件的函数
-- 避免在渲染中创建新函数导致子组件不必要地重新渲染
+- 需要稳定引用（例如配合已 memo 的子组件）时使用 `useCallback`，不要仅因函数出现在渲染中就缓存
 
 ```typescript
 // ✅ 正确
@@ -650,7 +662,7 @@ export default function JsonFormatter() {
 
 #### 步骤 1: 创建工具组件
 
-在 `src/tools/` 创建新文件 `NewTool.tsx`：
+在 `src/tools/<分类>/` 创建新文件 `NewTool.tsx`。优先复用 `ToolPageHeader`、`Card` 和 `CopyButton`；输入控件需关联 label 或提供可访问名称：
 
 ```typescript
 import { useState } from 'react'
@@ -733,7 +745,7 @@ export function NewTool() {
 npm run build
 ```
 
-确保构建成功，然后提交代码。
+同时运行 `npm run lint` 和 `npm test`，核验生产预览中的相关交互后再提交。存在既有测试失败时应明确记录，不能标记为全部通过。
 
 ### 图标选择规范
 
@@ -777,9 +789,9 @@ export default defineConfig({
 
 #### 2. 组件优化
 
-- 使用 `useMemo` 缓存计算结果
-- 使用 `useCallback` 缓存事件处理函数
-- 避免在渲染中创建新对象/数组
+- 使用 `useMemo` 缓存昂贵计算；需要稳定引用时使用 `useCallback`
+- 避免重复创建重型实例；仅在对象/数组引用影响子组件优化时缓存
+- 长时间 CPU 计算优先使用 Web Worker，避免阻塞输入
 
 ```typescript
 const memoizedValue = useMemo(() => {
@@ -948,53 +960,12 @@ import { Button } from '@/components/ui/button'
 
 ### 代码分割配置
 
-当前 `vite.config.ts` 的代码分割策略：
+实际配置以 [vite.config.ts](vite.config.ts) 为准。当前独立分包包括 React 核心、Radix UI、Lucide、Prettier、Excel、加密、YAML、Token、农历、二维码、diff、HTTP、日期和 SQL 格式化，其他第三方依赖进入 `vendor`。
 
-```typescript
-manualChunks: (id) => {
-  if (id.includes('node_modules')) {
-    // React 核心
-    if (id.includes('react') || id.includes('react-dom') || id.includes('react-router'))
-      return 'vendor-react'
-    // UI 组件
-    if (id.includes('@radix-ui'))
-      return 'vendor-ui'
-    // 图标
-    if (id.includes('lucide-react'))
-      return 'vendor-icons'
-    // 代码格式化
-    if (id.includes('prettier'))
-      return 'vendor-prettier'
-    // Excel 处理
-    if (id.includes('xlsx'))
-      return 'vendor-xlsx'
-    // 加密
-    if (id.includes('crypto-js'))
-      return 'vendor-crypto'
-    // YAML
-    if (id.includes('js-yaml') || id.includes('yaml'))
-      return 'vendor-yaml'
-    // Token 计算
-    if (id.includes('js-tiktoken') || id.includes('tiktoken'))
-      return 'vendor-tiktoken'
-    // 农历
-    if (id.includes('lunar'))
-      return 'vendor-lunar'
-    // 二维码
-    if (id.includes('qrcode') || id.includes('qr-code') || id.includes('jsqr'))
-      return 'vendor-qr'
-    // 差异对比
-    if (id.includes('diff'))
-      return 'vendor-diff'
-    // HTTP
-    if (id.includes('axios'))
-      return 'vendor-axios'
-    // 日期
-    if (id.includes('dayjs'))
-      return 'vendor-dayjs'
-  }
-}
-```
+- React 核心按包路径精确匹配，不能用 `id.includes('react')` 将 `react-colorful` 等工具依赖错误并入首屏。
+- `manualChunks` 不替代动态导入；新增重型依赖后检查真实产物与首页请求链。
+- Token Worker 使用 `js-tiktoken/lite` 和所需词表独立构建，核验 Worker 产物及加载失败路径。
+- PWA 会预缓存匹配的构建资源；懒加载不代表 Service Worker 不会下载它们。离线能力以缓存完成状态为前提。
 
 ### 常用工具函数
 
@@ -1036,7 +1007,7 @@ const { theme, setTheme } = useTheme()
 
 #### Q: 如何调试懒加载组件？
 
-A: 开发模式下懒加载组件会立即加载。生产模式下可以在 Network 面板查看加载的 chunk。
+A: 开发和生产模式都在匹配路由并渲染懒加载组件时触发动态导入。用 `npm run build` 后的 `npm run preview` 和 Network 面板核验生产分包；排查缓存影响时同时检查 Service Worker。
 
 #### Q: 如何优化首次加载速度？
 
@@ -1101,7 +1072,12 @@ Closes #123
 
 ### 开发命令
 
+使用 Node.js 22.18+。首次安装优先 `npm ci`，保持锁文件一致。
+
 ```bash
+# 运行 Node 测试
+npm test
+
 # 启动开发服务器
 npm run dev
 
@@ -1123,15 +1099,24 @@ npm run lint:fix
 在提交代码前，确保：
 - [ ] `npm run build` 构建成功
 - [ ] `npm run lint` 无错误
+- [ ] `npm test` 无新增失败，既有失败已明确记录
 - [ ] 新工具在首页正确显示
 - [ ] 搜索功能能找到新工具
 - [ ] 深色模式显示正常
 - [ ] 移动端响应式正常
 - [ ] 键盘快捷键正常工作
 
+### 测试基线与提交签名
+
+截至 2026-10-26，完整测试有 3 项既有失败：`tests/registry.test.mjs` 的工具数量、RAG/向量路由断言，以及 `tests/search.test.mjs` 的 AI 工具数量断言仍对应旧目录。当前注册表注释了 9 个 AI 入口；不要为修复这些断言在无关任务中重新开放路由，也不要跳过失败后宣称全量通过。
+
+`tests/` 还覆盖共享存储、撤销重做、分块边界、Markdown、日期、存储单位换算和 Token 边界。UI 调整后在生产预览验证相关页面；第三方接口需单独核验真实服务。
+
+仓库可能要求签名提交。沿用已有 Git 签名配置；Vercel 开启 Require Verified Commits 时，检查 GitHub 的 `Verified` 状态。SSH 公钥需作为 Signing key 登记，配置步骤见 README。不要通过关闭验证或改写已推送历史来绕过部署要求。
+
 ## 项目资源
 
-- **GitHub**: https://github.com/ychp/developer-tool
+- **GitHub**: https://github.com/ychp-ai/developer-tool
 - **React 文档**: https://react.dev/
 - **Tailwind CSS**: https://tailwindcss.com/
 - **Lucide Icons**: https://lucide.dev/
@@ -1139,4 +1124,4 @@ npm run lint:fix
 
 ---
 
-最后更新：2026-05-08
+最后更新：2026-10-26

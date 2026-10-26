@@ -133,6 +133,33 @@ test('opt-in cache tolerates invalid data and restores old cache format', () => 
   );
 });
 
+test('retired model selections fall back without losing cached input or variables', () => {
+  for (const selectedModelId of ['gpt-4', 'gpt-3.5-turbo', 'yi-lightning']) {
+    assert(!TOKEN_MODELS.some((model) => model.id === selectedModelId));
+    assert.equal(
+      filterTokenModels('全部', selectedModelId).some(
+        (model) => model.id === selectedModelId,
+      ),
+      false,
+    );
+    const restored = parseTokenInputCache(
+      JSON.stringify({
+        enableCache: true,
+        input: '你好 {角色}',
+        variableValues: { 角色: '开发者' },
+        selectedModelId,
+      }),
+    );
+    assert.deepEqual(restored, {
+      enableCache: true,
+      input: '你好 {角色}',
+      variableValues: { 角色: '开发者' },
+      selectedModelId: DEFAULT_MODEL_ID,
+    });
+  }
+  assert(!TOKEN_PROVIDERS.includes('零一万物'));
+});
+
 test('catalog has unique IDs, documented sources and verified local tokenizer mappings', () => {
   assert.equal(
     new Set(TOKEN_MODELS.map((model) => model.id)).size,
