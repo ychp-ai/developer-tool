@@ -21,6 +21,7 @@ const categoryDescriptions: Record<string, string> = {
   生活查询: '也为工作之外的小事省点心',
   // 'AI 工具': '从提示词到模型，辅助 AI 开发',
   'AI 工具': '协助预估 token 损耗和模型费用',
+  精选推荐: '精选高效的 Mac 软件与开发生态',
 };
 const defaultQuickTools = [
   {

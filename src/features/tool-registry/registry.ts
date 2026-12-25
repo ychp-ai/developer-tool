@@ -31,6 +31,7 @@ import {
   Github,
   WalletCards,
   HardDrive,
+  Laptop,
 } from 'lucide-react'
 import type { ToolGroup } from './types'
 
@@ -403,6 +404,23 @@ export const toolGroups: ToolGroup[] = [
       //   gradient: 'from-indigo-500 to-purple-600',
       //   load: () => import('../../tools/ai/VectorSimilarity').then((m) => ({ default: m.VectorSimilarity })),
       // },
+    ],
+  },
+  {
+    name: '精选推荐',
+    icon: Laptop,
+    tools: [
+      {
+        path: '/mac-software',
+        gradient: 'from-sky-500 to-indigo-600',
+        load: () =>
+          import('../../tools/utils/MacSoftwareRecommendations').then((m) => ({
+            default: m.MacSoftwareRecommendations,
+          })),
+        name: 'Mac 软件推荐',
+        icon: Laptop,
+        description: '精选 macOS 桌面应用、AI 与开发效率工具',
+      },
     ],
   },
   {
